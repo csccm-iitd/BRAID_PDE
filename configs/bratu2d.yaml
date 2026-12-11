@@ -1,0 +1,23 @@
+# Bratu 2D on the unit square, λ ∈ [3.0, 6.5], two branches. Generic seed amplitudes, no solve.
+tag: bratu2d
+seed: 0
+problem: {name: bratu2d, param_range: [3.0, 6.5], seed_amplitudes: [0.5, 3.0]}
+model:
+  branches: 2
+  n_inducing: 48
+  channels: 16
+  decoder_hidden: [64]
+  decoder_features: [512, 256]
+  decoder_lengthscale: 0.1118      # Matérn-5/2 lengthscale of the initial frequencies
+  posterior: {kind: bridge, steps: 8, horizon: 1.0, ref_rate: 1.0}
+  bias_mode: eta
+objective: {beta: 0.05, gamma: 5.0, hypernet_l2: 1.0e-3, kl_warmup: 0.3,
+            entropy: [0.1, 0.02], entropy_span: 0.5}
+stages:
+  pretrain_decoder: {steps: 800, lr: 1.0e-3}
+  seed_branches: {steps: 3000, lr: 2.0e-3, param_grid: 5, train_decoder: true, retries: 3}
+  # 8 values of λ per step with the exact branch expectation, trained long: the amortised fit
+  # over λ is optimisation-limited (4000 single-λ steps give ~2x larger errors).
+  train_joint: {steps: 32000, lr: 1.0e-3, lr_final: 1.0e-4, branch_expectation: exact,
+                params_per_step: 8}
+evaluate: {params: [3.0, 4.0, 5.0, 6.0, 6.5], samples: 64}

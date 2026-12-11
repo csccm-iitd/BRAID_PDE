@@ -1,0 +1,27 @@
+# Allen–Cahn 1D, ε ∈ [0.005, 0.02], targets ±u_1. The decoder is fitted to the boundary
+# conditions only (physics would pull it to u = 0), seeds are ±sin(πx), and the branch bias is a
+# constant initialised mirror-symmetric (B_1 = −B_0). Decoder and bias stay fixed in joint training.
+tag: allen_cahn1d
+seed: 0
+problem: {name: allen_cahn1d, param_range: [0.005, 0.02], seed_amplitudes: [-1.0, 1.0]}
+model:
+  branches: 2
+  n_inducing: 32
+  channels: 8
+  decoder_hidden: [32]
+  decoder_features: [256, 128]
+  decoder_lengthscale: 0.1118      # Matérn-5/2 lengthscale of the initial frequencies
+  posterior: {kind: bridge, steps: 8, horizon: 1.0, ref_rate: 1.0}
+  bias_mode: const
+  bias_scale: 0.1
+  bias_antisymmetric: true
+objective: {beta: 0.1, gamma: 10.0, hypernet_l2: 1.0e-3, kl_warmup: 0.3,
+            entropy: [0.05, 0.005], entropy_span: 0.5}
+stages:
+  pretrain_decoder: {steps: 500, lr: 1.0e-3, physics: false}
+  seed_branches: {steps: 1500, lr: 1.0e-3, param_grid: 1, train_decoder: true}
+  # 8 values of ε per step with the exact branch expectation, trained long: the amortised
+  # fit over ε is optimisation-limited (3000 single-ε steps give ~4.5x larger errors).
+  train_joint: {steps: 16000, lr: 1.0e-3, lr_final: 1.0e-4, frozen: [decoder, bias],
+                branch_expectation: exact, params_per_step: 8}
+evaluate: {params: [0.005, 0.008, 0.01, 0.015, 0.02], samples: 64}

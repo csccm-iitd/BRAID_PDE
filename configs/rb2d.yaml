@@ -1,0 +1,32 @@
+# Rayleigh–Bénard 2D, Ra ∈ [4500, 5500], aspect 4, three roll states (1, 2, 3 wavelengths).
+# Seeds are analytic roll modes (no solve, no reference field). Each component is then solved by
+# Gauss–Newton on the physics residual at three Ra (bias_nodes) and interpolated between them;
+# decoder and bias stay fixed in joint training. These are the settings of the final runs
+# (runs/final/run_rb2d.sh).
+tag: rb2d
+seed: 0
+dtype: float64
+problem: {name: rb2d, param_range: [4500.0, 5500.0], aspect: 4.0, seed_velocity: 15.0,
+          seed_temperature: 0.3, hard_constraints: true, deflation: 3.0}
+model:
+  branches: 3
+  n_inducing: 32
+  channels: 16
+  decoder_hidden: [32]
+  decoder_features: [256, 64, 64]
+  decoder_lengthscale: 0.2236     # Matérn-5/2 lengthscale of the initial frequencies
+  decoder_basis: [16, 20]         # Fourier × Chebyshev basis decoder
+  decoder_decay: 0.5
+  posterior: {kind: bridge, steps: 8, horizon: 1.0, ref_rate: 1.0}
+  bias_mode: const
+  bias_scale: 0.05
+  bias_nodes: 3                   # per-branch tables at Ra 4500, 5000, 5500
+objective: {beta: 0.2, gamma: 5.0, hypernet_l2: 0, kl_warmup: 0.3,
+            entropy: [0.2, 0.01], entropy_span: 0.5}
+stages:
+  pretrain_decoder: {steps: 500, lr: 1.0e-3}
+  seed_branches: {steps: 6000, lr: 2.0e-3, param_grid: 1, train_decoder: true,
+                  newton: {pressure_steps: 8, steps: 30, point_chunk: 500}}
+  train_joint: {steps: 4000, lr: 1.0e-4, lr_final: 1.0e-5, frozen: [decoder, bias],
+                branch_expectation: exact, params_per_step: 4, resample_every: 1}
+evaluate: {params: [4500.0, 4750.0, 5000.0, 5250.0, 5500.0], samples: 64}
