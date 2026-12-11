@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+runs/*
+!runs/final/
+runs/final/*
+!runs/final/*.sh
+logs/
+*.pt
+.ipynb_checkpoints/
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+references/tmp*/
+figures/_rb3d_tiles/

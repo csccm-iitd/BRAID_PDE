@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs</title>
+  <meta name="description" content="Physics-only variational inference that recovers several solution branches of a nonlinear PDE, with per-branch probabilities and uncertainty, in one model amortised over the PDE parameter.">
+  <meta name="keywords" content="multiple solutions, nonlinear PDE, bifurcation, physics-informed machine learning, variational inference, Gaussian process, diffusion bridge, uncertainty quantification">
+  <meta property="og:title" content="BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs">
+  <meta property="og:description" content="One physics-only model that finds several solution branches of a PDE, each with a probability and an uncertainty band.">
+  <meta property="og:image" content="assets/schematic.png">
+
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+  <link rel="stylesheet" href="static/css/braid.css">
+  <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="static/css/bulma-slider.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+  <script defer src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+  <script defer src="static/js/bulma-carousel.min.js"></script>
+  <script defer src="static/js/bulma-slider.min.js"></script>
+  <script defer src="static/js/index.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+</head>
+<body>
+
+  <button class="scroll-to-top" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top">
+    <i class="fas fa-chevron-up"></i>
+  </button>
+
+  <main id="main-content">
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <h1 class="title is-1 publication-title"><span class="acr">BRAID</span>: Weaving Multiple Solution Branches in Multi-Modal PDEs</h1>
+            <div class="is-size-5 publication-authors">
+              <span class="author-block">Sawan Kumar,</span>
+              <span class="author-block">Souvik Chakraborty</span>
+            </div>
+            <div class="is-size-6 publication-authors">
+              <span class="author-block">Indian Institute of Technology Delhi</span>
+            </div>
+            <div class="venue-note">AAAI 2027</div>
+            <div class="column has-text-centered">
+              <div class="publication-links">
+                <span class="link-block">
+                  <a aria-disabled="true" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span></a>
+                </span>
+                <span class="link-block">
+                  <a href="https://github.com/csccm-iitd/BRAID_PDE" target="_blank" rel="noopener" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fab fa-github"></i></span><span>Code</span></a>
+                </span>
+                <span class="link-block">
+                  <a href="#BibTeX" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-quote-right"></i></span><span>BibTeX</span></a>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Teaser -->
+  <section class="hero teaser">
+    <div class="container is-max-desktop">
+      <div class="hero-body">
+        <div class="teaser-card">
+          <video poster="assets/braid_story_poster.jpg" autoplay muted loop playsinline controls
+                 preload="metadata" style="width:100%;height:auto;border-radius:10px;display:block"
+                 aria-label="One-minute summary: some equations have more than one solution; standard PINNs keep finding the same one, while one BRAID model finds both Bratu solutions and the three coexisting convection states in 2D and 3D, trained on the PDE alone.">
+            <source src="assets/braid_story.mp4" type='video/mp4; codecs="avc1.64002A"'>
+            <source src="assets/braid_story.webm" type='video/webm; codecs="vp9"'>
+          </video>
+          <p class="figure-caption" style="margin:.5rem .2rem .3rem">BRAID in one minute. The PINN panel is a separate
+            demonstration on Bratu 1D at $\lambda = 2$: 64 independent PINNs (32 shown; default and 3× initialisation),
+            every one on the lower solution.</p>
+        </div>
+        <h2 class="subtitle has-text-centered" style="margin-top:1rem">
+          <span class="acr" style="color:var(--primary-color);font-weight:700">BRAID</span> finds several
+          solutions of a nonlinear PDE at once, gives each a probability, and covers the whole parameter range
+          with one model trained from the physics alone. A Newton step then turns each prediction into a
+          solver-accurate answer with an error estimate.
+        </h2>
+      </div>
+    </div>
+  </section>
+
+  <!-- Abstract -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Abstract</h2>
+          <div class="content has-text-justified">
+            <p>Multi-modal PDEs have several isolated solution branches that satisfy the same equations under
+              the same parameters. Physics-informed neural solvers, neural operators and single-branch
+              variational posteriors collapse to one branch in this setting. BRAID is a purely
+              physics-informed, data-free variational framework for multi-modal PDEs. It separates the
+              discrete choice of branch from the continuous uncertainty within a branch by coupling a
+              categorical branch posterior with a sparse GP latent over parameter–branch space and a
+              diffusion-bridge posterior over its whitened inducing variables. A spectral decoder maps latent
+              samples to fields, and training minimises a free energy built from residual and boundary
+              energies, without solution data. Under isolated-branch assumptions, the low-temperature physics
+              Gibbs target decomposes into branch-local Laplace components, so single-branch families have a
+              non-vanishing reverse-KL gap. Across PDE benchmarks from 1D to 3D, BRAID recovers the target
+              branches where PINN ensembles, neural operators and single-branch posteriors collapse.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- The problem -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">One equation, several solutions</h2>
+      <div class="content">
+        <p>Many nonlinear PDEs admit more than one solution at the same parameter: the two Bratu branches, the
+          mirror states of Allen–Cahn, convection with different numbers of rolls. A physics-informed network
+          converges to one of them, and independent seeds tend to find the same one.</p>
+      </div>
+      <figure class="figure-block">
+        <img src="assets/bratu1d_bifurcation.png" loading="lazy" alt="Bifurcation diagram of the Bratu equation: BRAID tracks both the lower and the upper branch across the parameter range.">
+        <figcaption class="figure-caption">Bratu 1D, $u'' + \lambda e^{u} = 0$. One BRAID model, trained on
+          $\lambda \in [1.5, 3]$ without any solution data, tracks both branches across the range (left:
+          maximum of $u$; right: fields at three values of $\lambda$). Beyond the training range (grey) the
+          means drift from the exact curve while the bands stay narrow, a limitation discussed below.</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="assets/bratu1d_fold.gif" loading="lazy" alt="Animation: as lambda grows, BRAID's two components move along the bifurcation curve and their solution profiles draw together towards the fold.">
+        <figcaption class="figure-caption">Sweeping $\lambda$: one model follows both solutions as they draw
+          together towards the fold, where they merge and vanish. Dashed: exact solutions. In the shaded range,
+          beyond training, the prediction starts to drift from the curve.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">How BRAID works</h2>
+      <figure class="figure-block" style="margin-bottom:1.4rem">
+        <img loading="lazy" src="assets/schematic.png" alt="Left: an ensemble of physics-informed networks, every run falling into the same basin, a trivial solution, and finding none of the three target convection states. Right: BRAID, where the PDE parameter feeds a branch posterior, a diffusion-bridge posterior and a sparse-GP decoder, returning all three states with their uncertainty, trained on one free energy from physics alone.">
+      </figure>
+      <div class="content">
+        <p>BRAID replaces the data likelihood by the physics. Its target is the Gibbs measure</p>
+        <div class="eq-block">$$\pi_\beta(u\mid\eta)\;\propto\;\Pi(u)\,\exp\!\big(-E_\beta(u;\eta)\big),\qquad
+          E_\beta = \tfrac{\beta}{2}\,\|R[u;\eta]\|^2 + \gamma\,\|B[u;\eta]\|^2,$$</div>
+        <p>which puts its mass on every field that solves the PDE ($R$) and its boundary conditions ($B$). At
+          low temperature it is a mixture with one component per branch, so any single unimodal approximation
+          must miss branches. BRAID's variational family matches that structure:</p>
+      </div>
+      <div class="method-cards">
+        <div class="method-card"><div class="tag">multimodality</div><h3>Categorical branch latent</h3>
+          <p>A discrete $b$ with posterior $q_\psi(b\mid\eta)$ and a per-branch weight offset $B_b$, so each
+            component can settle on a different solution.</p></div>
+        <div class="method-card"><div class="tag">amortisation</div><h3>Sparse GP over $(\eta, b)$</h3>
+          <p>Inducing variables give one fixed-size latent for every parameter value, so a single model
+            answers for any $\eta$.</p></div>
+        <div class="method-card"><div class="tag">shape</div><h3>Diffusion-bridge posterior</h3>
+          <p>An SDE refines a Gaussian into a richer distribution over the inducing variables, trained through
+            its Girsanov path-space KL. It matters when the posterior within a branch is not Gaussian.</p></div>
+      </div>
+      <div class="anim-row">
+        <figure>
+          <img src="assets/bridge_flow.gif" loading="lazy" alt="Animation: samples from the prior are transported by the bridge onto the two branches of the target.">
+          <figcaption class="figure-caption">The ideal bridge: prior samples are carried by the reference
+            process, conditioned on the target, onto the two branches (dots coloured by destination). This is
+            the process at which the path-space bound is tight.</figcaption>
+        </figure>
+        <div class="content" style="align-self:center">
+          <p>Everything is trained by one objective, the free energy</p>
+          <div class="eq-block">$$\mathcal F = \mathbb E_q\big[E_\beta(u;\eta)\big] + \mathrm{KL}\big(q_\psi\,\|\,\mathcal U\big)
+            + \mathrm{KL}\big(Q_\phi\,\|\,P_{\mathrm{ref}}\big).$$</div>
+          <p>Only the PDE residual and boundary conditions enter. Distinct seed amplitudes, chosen without
+            any solve, break the symmetry between components, much like initial guesses for Newton's
+            method.</p>
+        </div>
+      </div>
+      <figure class="figure-block">
+        <img src="assets/training_emergence.gif" loading="lazy" alt="Animation: during training, BRAID's two components separate and settle on the two Bratu branches when their seed amplitudes differ; with identical seed amplitudes both stay on the lower branch.">
+        <figcaption class="figure-caption">Training one model on Bratu 1D, shown as $\max_x u$ against $\lambda$
+          (black: exact solutions). Training has three stages: decoder pretraining, branch seeding and joint
+          training. With distinct seed amplitudes (left) the two components separate during seeding and joint
+          training fits both branches across the range. With identical seed amplitudes (right) both components
+          settle on the lower branch and the upper branch is never found.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Theory -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">The theory, in pictures</h2>
+      <div class="content">
+        <p>On a two-parameter decoder that contains both exact Bratu branches, every quantity in the analysis
+          can be computed exactly on a grid.</p>
+      </div>
+      <div class="anim-row">
+        <figure>
+          <img src="assets/beta_sweep.gif" loading="lazy" alt="Animation: as the inverse temperature grows, the Gibbs target concentrates on the two branches and the branch weight converges to its Laplace limit.">
+          <figcaption class="figure-caption">As the inverse temperature $\beta$ grows, the Gibbs target
+            condenses onto the branches and the branch weight converges to the Laplace limit
+            $\rho^\ast_k \propto \Pi(z_k)\det(H_k)^{-1/2}$ (Theorem 4.3).</figcaption>
+        </figure>
+      </div>
+      <figure class="figure-block">
+        <img src="assets/gibbs_landscape.png" loading="lazy" alt="Energy landscape with two exact branches and the Gibbs density at three temperatures.">
+        <figcaption class="figure-caption">The residual energy has an exact zero at each branch (stars); the
+          Gibbs target at three temperatures; decoded, each branch carries its own band.</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="assets/theory_curves.png" loading="lazy" alt="Branch weight converging to the Laplace limit, the energy barrier closing at the fold, and curved branches against Laplace ellipses.">
+        <figcaption class="figure-caption"><strong>Left:</strong> exact branch weights converge to the Laplace
+          limit. <strong>Middle:</strong> the energy barrier between branches is positive and closes at the fold
+          $\lambda_c$ (Proposition 4.1). <strong>Right:</strong> at moderate temperature each branch is curved,
+          so a Gaussian per branch is only a local description.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Results carousel -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">Results</h2>
+      <div class="content"><p>Each system is trained once over its parameter range, from physics alone, and
+        compared with reference solutions computed independently.</p></div>
+      <figure class="figure-block" style="margin-bottom:2rem">
+        <img src="assets/branch_atlas.png" loading="lazy" alt="Five systems at a glance: BRAID's mean field on every target branch, and one number per solution against the parameter, with exact branches, BRAID for every seed, single-solution baselines and deflation.">
+        <figcaption class="figure-caption">Every system, every target branch, one model each. Top: BRAID's mean
+          field on each branch. Bottom: one number per solution against the parameter, with the exact target
+          branches in black and other exact solutions in grey. BRAID (coloured, every seed) follows each branch,
+          dashed outside the training range (shaded). Rings: every run of five single-solution baselines, which
+          land on the Bratu lower branch, on $u = 0$ (Allen–Cahn) or on conduction (Rayleigh–Bénard). Diamonds:
+          every stage of the deflation PINN.</figcaption>
+      </figure>
+      <div class="result-viewer" id="result-viewer">
+      <div class="result-tabs" role="tablist" aria-label="Results by problem">
+        <button type="button" role="tab" id="result-tab-0" aria-controls="result-panel-0" aria-selected="true">Bratu 2D</button>
+        <button type="button" role="tab" id="result-tab-1" aria-controls="result-panel-1" aria-selected="false">Allen–Cahn</button>
+        <button type="button" role="tab" id="result-tab-2" aria-controls="result-panel-2" aria-selected="false">Rayleigh–Bénard 2D</button>
+        <button type="button" role="tab" id="result-tab-3" aria-controls="result-panel-3" aria-selected="false">Rayleigh–Bénard 3D</button>
+      </div>
+        <figure class="result-panel" role="tabpanel" id="result-panel-0" aria-labelledby="result-tab-0">
+          <img src="assets/bratu2d_fields.png" alt="Bratu 2D: predicted mean, error and predictive standard deviation of both branches.">
+          <figcaption class="figure-caption">Bratu 2D at $\lambda = 6$, both branches from one model: the reference, BRAID's predicted mean before refinement, its absolute error and the predictive standard deviation.</figcaption>
+        </figure>
+        <figure class="result-panel" role="tabpanel" id="result-panel-1" aria-labelledby="result-tab-1" hidden>
+          <img src="assets/allen_cahn_branches.png" alt="Allen-Cahn: the mirror pair of solutions at three values of epsilon.">
+          <figcaption class="figure-caption">Allen–Cahn: the mirror pair $\pm u_1$ from one model, with equal weights, as $\varepsilon$ decreases and the layers sharpen. At the sharpest layers ($\varepsilon = 0.005$, the edge of the range) the prediction lags the exact layer and its band is too narrow; the Newton refinement below removes the gap.</figcaption>
+        </figure>
+        <figure class="result-panel" role="tabpanel" id="result-panel-2" aria-labelledby="result-tab-2" hidden>
+          <img src="assets/rb2d_rolls.png" alt="Rayleigh-Benard convection: one, two and three convection rolls from one model, with reference, predicted mean, absolute error and predictive standard deviation of the temperature.">
+          <figcaption class="figure-caption">Rayleigh–Bénard convection at $Ra = 5000$: three coexisting steady states (one, two and three rolls) from one model, against Dedalus references. Colour: temperature; lines: streamlines.</figcaption>
+        </figure>
+        <figure class="result-panel" role="tabpanel" id="result-panel-3" aria-labelledby="result-tab-3" hidden>
+          <img src="assets/rb3d_patterns.png" alt="Three-dimensional Rayleigh-Benard convection: rolls along y, rolls along x and square cells from one model, drawn as warm and cool temperature isosurfaces, with absolute error and predictive standard deviation.">
+          <figcaption class="figure-caption">Rayleigh–Bénard convection in 3D at $Ra = 5000$: rolls along $y$, rolls along $x$ and square cells from one model, against Dedalus references. Isosurfaces of warm (orange) and cool (blue) fluid; error and standard deviation on the mid-plane and two side walls.</figcaption>
+          <img src="assets/rb3d_flow.gif" loading="lazy" alt="Animation: tracer particles circulate through the three predicted 3D convection patterns while the camera orbits each box." style="margin-top:1rem">
+          <figcaption class="figure-caption">Tracers carried by the predicted velocity through each state, coloured by
+            temperature.</figcaption>
+        </figure>
+      </div>
+      <h3 class="title is-4" style="margin-top:2.5rem">Across the Rayleigh number</h3>
+      <div class="content">
+        <p>For convection, each component is solved by Newton's method from physics alone at three Rayleigh
+          numbers (4500, 5000, 5500), and the branch embedding interpolates between them. At $Ra = 4750$ and
+          $5250$, never solved during training, the prediction is as accurate as at the solved values:</p>
+      </div>
+      <figure class="figure-block">
+        <img src="assets/rb2d_ra_sweep.gif" loading="lazy" alt="Animation: tracer particles move through the temperature fields of the one, two and three roll states while the Rayleigh number sweeps from 4500 to 5500; the predicted Nusselt number of each state follows the reference points.">
+        <figcaption class="figure-caption">One trained model swept through the Rayleigh number, with tracers carried by
+          the predicted velocity. Right: predicted heat transport against Dedalus references; hollow dots
+          mark Rayleigh numbers never solved during training.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table class="table is-fullwidth results-table">
+          <thead>
+            <tr><th>Rel. $L^2$ (no refinement)</th><th>$Ra = 4500$</th><th>4750</th><th>5000</th><th>5250</th>
+                <th>5500</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>2D, 1 roll</td><td>9.7e-4</td><td><strong>1.8e-3</strong></td><td>7.6e-4</td>
+                <td><strong>8.5e-4</strong></td><td>6.1e-4</td></tr>
+            <tr><td>2D, 2 rolls</td><td>4.9e-4</td><td><strong>4.1e-4</strong></td><td>3.7e-4</td>
+                <td><strong>2.6e-4</strong></td><td>3.0e-4</td></tr>
+            <tr><td>2D, 3 rolls</td><td>8.1e-4</td><td><strong>8.1e-4</strong></td><td>8.0e-4</td>
+                <td><strong>9.8e-4</strong></td><td>1.2e-3</td></tr>
+            <tr><td>3D, rolls ($x$ and $y$)</td><td>4.3e-3</td><td><strong>5.4e-3</strong></td><td>8.2e-3</td>
+                <td><strong>1.5e-2</strong></td><td>2.1e-2</td></tr>
+            <tr><td>3D, square cells</td><td>2.4e-2</td><td><strong>2.5e-2</strong></td><td>2.6e-2</td>
+                <td><strong>2.9e-2</strong></td><td>3.2e-2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- mean of three seeds, 2D and 3D -->
+      <p class="figure-caption">Rayleigh–Bénard 2D and 3D, BRAID's predicted mean against Dedalus references, up
+        to the translations and mirror symmetries of the patterns. Bold: Rayleigh numbers not solved during
+        training. Every state is recovered at every value. In 3D the error grows with $Ra$ at the solved
+        values too: it reflects the resolution of the model's basis, not the interpolation.</p>
+    </div>
+  </section>
+
+  <!-- Refine and check -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">Refine, then check</h2>
+      <div class="content">
+        <p>A few Newton steps take BRAID's prediction to solver accuracy, each component on its own branch. Two
+          quantities say how far to trust the result:</p>
+      </div>
+      <div class="method-cards">
+        <div class="method-card"><div class="tag">before refining</div><h3>Newton correction</h3>
+          <p>The size of one Gauss–Newton step at the prediction. It ranks the true error far better than
+            ensembles or the model's own spread.</p></div>
+        <div class="method-card"><div class="tag">after refining</div><h3>Resolution gap</h3>
+          <p>Refine again with a 1.5× larger basis; the change, times one fitted scale factor, is the error
+            estimate.</p></div>
+      </div>
+      <figure class="figure-block">
+        <img src="assets/error_indicator.png" loading="lazy" alt="Scatter plots of true error against four indicators for Bratu 1D: the Newton correction on a fine grid lies on the diagonal, on the training points it rises with the error, while ensemble spread and BRAID's posterior spread show no trend.">
+        <figcaption class="figure-caption">Bratu 1D. The Newton correction tracks the true error (rank correlation
+          1.00 on a fine grid, 0.84 on the training points); a five-seed ensemble (0.33) and BRAID's own spread
+          (0.48) do not.</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="assets/fold_behaviour.png" loading="lazy" alt="Bratu 1D and 2D: predicted peak height against the exact solution curve, with the number of Newton iterations below; beyond the fold the prediction continues but Newton iterations jump.">
+        <figcaption class="figure-caption">Bratu 1D and 2D. Past the fold (dark shading), where no solution exists,
+          the network still predicts two branches, but the Newton iterations jump in every seed.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table class="table is-fullwidth results-table">
+          <thead>
+            <tr><th>Problem</th><th>Seeds with every branch</th><th>Rel. $L^2$</th><th>NLL</th><th>CRPS</th>
+                <th>90% interval coverage</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Bratu 1D</td><td>5 / 5</td><td>1.9e-11</td><td>−27.2</td><td>2.1e-11</td><td>0.97</td></tr>
+            <tr><td>Allen–Cahn</td><td>5 / 5</td><td>7.8e-12</td><td>−27.5</td><td>3.7e-12</td><td>0.99</td></tr>
+            <tr><td>Bratu 2D</td><td>5 / 5</td><td>6.1e-6</td><td>−12.4</td><td>3.3e-6</td><td>0.96</td></tr>
+            <tr><td>Rayleigh–Bénard 2D</td><td>3 / 3</td><td>1.7e-10</td><td>−23.0</td><td>3.4e-10</td><td>1.00</td></tr>
+            <tr><td>Rayleigh–Bénard 3D</td><td>3 / 3</td><td>2.9e-3</td><td>−5.1</td><td>4.7e-3</td><td>0.99</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption">Refined fields against independent references on held-out parameter values; five
+        training seeds (three for Rayleigh–Bénard; second-order refinement in 3D).</p>
+    </div>
+  </section>
+
+  <!-- Limitations -->
+  <section class="section hero is-light">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">Limitations</h2>
+      <ul class="limits">
+        <li>Each component needs a rough initial guess.</li>
+        <li>The model's own spread underestimates its error.</li>
+        <li>The network does not know where a fold is.</li>
+        <li>The continuous latent is idle in forward problems.</li>
+        <li>The number of branches is an input.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Code -->
+  <section class="section">
+    <div class="container is-max-desktop content">
+      <h2 class="title is-3">Code</h2>
+      <p>Each system is trained from one configuration file, with no solution data. Code:
+        <a href="https://github.com/csccm-iitd/BRAID_PDE">github.com/csccm-iitd/BRAID_PDE</a> (MIT license).</p>
+<pre><code>pip install -e .
+python -m braid.cli configs/bratu1d.yaml seed=0 --out runs/bratu1d
+python -m braid.cli configs/allen_cahn1d.yaml seed=0 --out runs/allen_cahn1d</code></pre>
+    </div>
+  </section>
+
+  <!-- BibTeX -->
+  <section class="section" id="BibTeX">
+    <div class="container is-max-desktop content">
+      <div class="bibtex-header">
+        <h2 class="title">BibTeX</h2>
+        <button class="copy-bibtex-btn" onclick="copyBibTeX()" title="Copy BibTeX to clipboard">
+          <i class="fas fa-copy"></i><span class="copy-text">Copy</span>
+        </button>
+      </div>
+      <pre id="bibtex-code"><code>@inproceedings{kumar2027braid,
+  title     = {BRAID: Weaving Multiple Solution Branches in Multi-Modal PDEs},
+  author    = {Kumar, Sawan and Chakraborty, Souvik},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}</code></pre>
+    </div>
+  </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="columns is-centered">
+        <div class="column is-8">
+          <div class="content">
+            <p>This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>, adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page. It is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var tabs = document.querySelectorAll('#result-viewer [role=tab]');
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (other, j) {
+            other.setAttribute('aria-selected', String(i === j));
+            document.getElementById('result-panel-' + j).hidden = i !== j;
+          });
+        });
+      });
+    });
+  </script>
+</body>
+</html>

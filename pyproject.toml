@@ -1,0 +1,51 @@
+[project]
+name = "braid-pde"
+version = "0.1.0"
+description = "BRAID: branch-resolved variational inference for multi-solution PDEs, trained from physics alone"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Sawan Kumar"}, {name = "Souvik Chakraborty"}]
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.0",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+    "pillow>=10.0",
+]
+
+[project.urls]
+Homepage = "https://savnkr.github.io/BRAID/"
+Repository = "https://github.com/csccm-iitd/BRAID_PDE"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+viz = ["pyvista>=0.44"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["braid*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle errors, bugbear (likely bugs), import order, pyupgrade, numpy rules
+select = ["F", "E", "W", "B", "I", "UP", "NPY"]
+ignore = ["E731", "E741"]          # lambda assignment, ambiguous names (l, I) in maths code
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["E402"]           # scripts extend sys.path before importing braid
+"tests/**" = ["E402"]
+"braid/physics/references/rb2d_solver.py" = ["E702", "F841", "I001"]   # ported verbatim
+
+[tool.ruff.lint.isort]
+known-first-party = ["braid"]

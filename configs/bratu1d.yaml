@@ -1,0 +1,24 @@
+# Bratu 1D, λ ∈ [1.5, 3.0], two branches. Matches the reported configuration except
+# that seeds are fixed generic amplitudes (no solver) and the branch prior is uniform.
+tag: bratu1d
+seed: 0
+problem: {name: bratu1d, param_range: [1.5, 3.0], seed_amplitudes: [0.3, 4.0]}
+model:
+  branches: 2
+  n_inducing: 32
+  channels: 16
+  decoder_hidden: [32]
+  decoder_features: [128, 64]
+  decoder_lengthscale: 0.1342      # Matérn-5/2 lengthscale of the initial frequencies
+  posterior: {kind: bridge, steps: 8, horizon: 1.0, ref_rate: 1.0}
+  bias_mode: eta
+objective: {beta: 0.05, gamma: 5.0, hypernet_l2: 1.0e-3, kl_warmup: 0.3,
+            entropy: [0.1, 0.02], entropy_span: 0.5}
+stages:
+  pretrain_decoder: {steps: 800, lr: 1.0e-3}
+  seed_branches: {steps: 3000, lr: 2.0e-3, param_grid: 4, train_decoder: true}
+  # 8 parameter values per step with the exact branch expectation, trained long: the
+  # amortised fit over λ is optimisation-limited (4000 single-λ steps give ~3x larger errors).
+  train_joint: {steps: 32000, lr: 1.0e-3, lr_final: 1.0e-4, branch_expectation: exact,
+                params_per_step: 8, samples_per_step: 1}
+evaluate: {params: [1.5, 2.0, 2.5, 3.0], samples: 64}

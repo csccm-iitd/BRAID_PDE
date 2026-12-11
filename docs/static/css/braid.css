@@ -1,0 +1,59 @@
+/* BRAID palette and small additions on top of the Academic Project Page Template. */
+:root {
+  --primary-color: #1d4e89;      /* ember: deep ocean blue */
+  --primary-hover: #163d6c;
+  --accent-color: #f26419;       /* ember: orange */
+  --text-primary: #1a1a1a;
+  --text-secondary: #55534e;
+  --background-secondary: #f6f8fb;
+  --background-accent: #eef2f7;
+  --border-color: #e3e3e3;
+  --gradient-accent: linear-gradient(135deg, #f26419 0%, #f6ae2d 100%);   /* heading underline, link hover */
+  --gradient-primary: linear-gradient(135deg, #1d4e89 0%, #2a9d8f 100%);
+}
+.publication-title .acr { color: var(--primary-color); }
+.venue-note { color: var(--text-secondary); font-size: 1rem; margin-top: .4rem; }
+.button.is-dark[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.figure-block { margin: 1.4rem auto 0; }
+.figure-block img { border-radius: 10px; display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.figure-caption { color: var(--text-secondary); font-size: .95rem; line-height: 1.55; margin-top: .8rem;
+                  text-align: left; }
+.teaser-card { background: var(--background-secondary); border: 1px solid #ced6e0; border-radius: 16px;
+               padding: 1rem 1rem .4rem; }
+.method-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;
+                margin: 1.4rem 0; }
+.method-card { background: var(--background-secondary); border: 1px solid #ced6e0; border-radius: 12px;
+               padding: 1rem 1.1rem; text-align: left; }
+.method-card .tag { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--primary-color);
+                    font-weight: 600; }
+.method-card h3 { font-size: 1.05rem; font-weight: 600; margin: .2rem 0 .3rem; }
+.method-card p { font-size: .95rem; color: var(--text-secondary); margin: 0; }
+.anim-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem;
+            align-items: start; }
+.anim-row figure img { width: 100%; height: auto; border-radius: 10px; }
+.eq-block { overflow-x: auto; margin: .8rem 0; }
+.limits { list-style: disc; padding-left: 1.25rem; }
+.limits li { margin: .45rem 0; color: var(--text-secondary); }
+/* .hero is a flex column, so a container with only short lines would shrink to their width */
+.hero.section > .container { width: 100%; }
+.callout { border-left: 3px solid var(--accent-color); background: #fef6f0; padding: .8rem 1rem;
+           border-radius: 0 10px 10px 0; text-align: left; }
+.table-wrap { overflow-x: auto; margin: 1.4rem 0 0; }
+.results-table { font-size: .95rem; background: transparent; }
+.results-table th { color: var(--text-primary); font-weight: 600; border-bottom: 2px solid var(--primary-color); }
+.results-table td { font-variant-numeric: tabular-nums; }
+.results-table tr.pending td { color: var(--text-secondary); font-style: italic; }
+
+/* Results viewer: one result at a time, always the width of its container */
+.result-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 1rem; }
+.result-tabs button {
+  padding: 0.45rem 1rem; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--text-secondary); background: var(--background-primary);
+  border: 1px solid var(--border-color); border-radius: var(--border-radius);
+}
+.result-tabs button[aria-selected="true"] {
+  color: #fff; background: var(--primary-color); border-color: var(--primary-color);
+}
+.result-panel { margin: 0; }
+.result-panel[hidden] { display: none; }
+.result-panel img { display: block; width: 100%; max-width: 100%; height: auto; }
